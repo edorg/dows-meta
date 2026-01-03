@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dynamicmeta.mapper.FieldDefinitionMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.dynamicmeta.entity.FieldDefinition">
+        <id column="field_id" property="fieldId" />
+        <result column="table_id" property="tableId" />
+        <result column="field_name" property="fieldName" />
+        <result column="display_name" property="displayName" />
+        <result column="field_type" property="fieldType" />
+        <result column="is_required" property="isRequired" />
+        <result column="default_value" property="defaultValue" />
+        <result column="max_length" property="maxLength" />
+        <result column="min_length" property="minLength" />
+        <result column="max_value" property="maxValue" />
+        <result column="min_value" property="minValue" />
+        <result column="pattern" property="pattern" />
+        <result column="options" property="options" />
+        <result column="description" property="description" />
+        <result column="sort_order" property="sortOrder" />
+        <result column="is_active" property="isActive" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="version" property="version" />
+        <result column="extended_properties" property="extendedProperties" 
+                typeHandler="com.mybatisflex.core.handler.JacksonTypeHandler" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        field_id, table_id, field_name, display_name, field_type, is_required,
+        default_value, max_length, min_length, max_value, min_value, pattern,
+        options, description, sort_order, is_active, created_by, created_at,
+        updated_by, updated_at, version, extended_properties
+    </sql>
+
+    <!-- 根据表ID查询字段定义列表 -->
+    <select id="selectByTableIdOrderBySortOrder" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        ORDER BY sort_order, field_name
+    </select>
+
+    <!-- 根据表ID查询激活状态的字段定义列表 -->
+    <select id="selectActiveByTableIdOrderBySortOrder" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND is_active = TRUE
+        ORDER BY sort_order, field_name
+    </select>
+
+    <!-- 根据表ID和字段名查询字段定义 -->
+    <select id="selectByTableIdAndFieldName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+    </select>
+
+    <!-- 检查字段名在指定表中是否已存在 -->
+    <select id="existsByTableIdAndFieldName" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+    </select>
+
+    <!-- 检查字段名在指定表中是否已存在（排除指定的字段ID） -->
+    <select id="existsByTableIdAndFieldNameExcluding" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+        AND field_id != #{excludeFieldId}
+    </select>
+
+    <!-- 根据表ID统计字段数量 -->
+    <select id="countByTableId" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+    </select>
+
+    <!-- 根据表ID统计激活状态的字段数量 -->
+    <select id="countActiveByTableId" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND is_active = TRUE
+    </select>
+
+    <!-- 根据表ID统计必填字段数量 -->
+    <select id="countRequiredByTableId" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+        AND is_required = TRUE
+        AND is_active = TRUE
+    </select>
+
+    <!-- 获取表中字段的最大排序顺序 -->
+    <select id="getMaxSortOrderByTableId" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(sort_order), 0)
+        FROM sys_field_definition
+        WHERE table_id = #{tableId}
+    </select>
+
+    <!-- 批量更新字段的排序顺序 -->
+    <update id="batchUpdateSortOrder">
+        <foreach collection="fieldIds" item="fieldId" index="index" separator=";">
+            UPDATE sys_field_definition
+            SET sort_order = #{sortOrders[${index}]},
+                updated_by = #{updatedBy},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE field_id = #{fieldId}
+        </foreach>
+    </update>
+
+    <!-- 批量更新字段的激活状态 -->
+    <update id="batchUpdateActiveStatus">
+        UPDATE sys_field_definition
+        SET is_active = #{isActive},
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE field_id IN
+        <foreach collection="fieldIds" item="fieldId" open="(" separator="," close=")">
+            #{fieldId}
+        </foreach>
+    </update>
+
+    <!-- 根据字段ID列表查询字段定义 -->
+    <select id="selectByFieldIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE field_id IN
+        <foreach collection="fieldIds" item="fieldId" open="(" separator="," close=")">
+            #{fieldId}
+        </foreach>
+        ORDER BY sort_order, field_name
+    </select>
+
+    <!-- 根据字段类型查询字段定义列表 -->
+    <select id="selectByFieldType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE field_type = #{fieldType}
+        ORDER BY table_id, sort_order
+    </select>
+
+    <!-- 分页查询字段定义 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        <where>
+            <if test="tableId != null and tableId != ''">
+                AND table_id = #{tableId}
+            </if>
+            <if test="fieldType != null and fieldType != ''">
+                AND field_type = #{fieldType}
+            </if>
+            <if test="isRequired != null">
+                AND is_required = #{isRequired}
+            </if>
+            <if test="isActive != null">
+                AND is_active = #{isActive}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (field_name LIKE CONCAT('%', #{keyword}, '%')
+                OR display_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY table_id, sort_order, field_name
+    </select>
+
+    <!-- 根据表ID删除所有字段定义 -->
+    <delete id="deleteByTableId">
+        DELETE FROM sys_field_definition
+        WHERE table_id = #{tableId}
+    </delete>
+
+    <!-- 软删除字段定义（设置为非激活状态） -->
+    <update id="softDeleteById">
+        UPDATE sys_field_definition
+        SET is_active = FALSE,
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE field_id = #{fieldId}
+    </update>
+
+    <!-- 恢复软删除的字段定义（设置为激活状态） -->
+    <update id="restoreById">
+        UPDATE sys_field_definition
+        SET is_active = TRUE,
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE field_id = #{fieldId}
+    </update>
+
+    <!-- 查询指定用户创建的字段定义 -->
+    <select id="selectByCreatedBy" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_field_definition
+        WHERE created_by = #{createdBy}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据表ID列表批量删除字段定义 -->
+    <delete id="deleteByTableIds">
+        DELETE FROM sys_field_definition
+        WHERE table_id IN
+        <foreach collection="tableIds" item="tableId" open="(" separator="," close=")">
+            #{tableId}
+        </foreach>
+    </delete>
+
+</mapper>

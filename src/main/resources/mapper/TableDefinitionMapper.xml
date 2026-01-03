@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dynamicmeta.mapper.TableDefinitionMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.dynamicmeta.entity.TableDefinition">
+        <id column="table_id" property="tableId" />
+        <result column="table_name" property="tableName" />
+        <result column="display_name" property="displayName" />
+        <result column="description" property="description" />
+        <result column="category" property="category" />
+        <result column="is_active" property="isActive" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="version" property="version" />
+        <result column="extended_properties" property="extendedProperties" 
+                typeHandler="org.apache.ibatis.type.JsonTypeHandler" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        table_id, table_name, display_name, description, category, is_active,
+        created_by, created_at, updated_by, updated_at, version, extended_properties
+    </sql>
+
+    <!-- 根据表名查询表定义 -->
+    <select id="selectByTableName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE table_name = #{tableName}
+    </select>
+
+    <!-- 检查表名是否已存在 -->
+    <select id="existsByTableName" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM sys_table_definition
+        WHERE table_name = #{tableName}
+    </select>
+
+    <!-- 检查表名是否已存在（排除指定的表ID） -->
+    <select id="existsByTableNameExcluding" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM sys_table_definition
+        WHERE table_name = #{tableName}
+        AND table_id != #{excludeTableId}
+    </select>
+
+    <!-- 根据分类查询表定义列表 -->
+    <select id="selectByCategory" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE category = #{category}
+        ORDER BY table_name
+    </select>
+
+    <!-- 根据分类查询激活状态的表定义列表 -->
+    <select id="selectActiveByCategoryOrderByName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE category = #{category}
+        AND is_active = TRUE
+        ORDER BY table_name
+    </select>
+
+    <!-- 查询所有激活状态的表定义 -->
+    <select id="selectAllActiveOrderByName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE is_active = TRUE
+        ORDER BY table_name
+    </select>
+
+    <!-- 查询所有分类列表 -->
+    <select id="selectDistinctCategories" resultType="string">
+        SELECT DISTINCT category
+        FROM sys_table_definition
+        WHERE category IS NOT NULL
+        ORDER BY category
+    </select>
+
+    <!-- 根据分类统计表的数量 -->
+    <select id="countByCategory" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_table_definition
+        WHERE category = #{category}
+    </select>
+
+    <!-- 统计激活状态的表数量 -->
+    <select id="countActive" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_table_definition
+        WHERE is_active = TRUE
+    </select>
+
+    <!-- 分页查询表定义 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        <where>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="isActive != null">
+                AND is_active = #{isActive}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (table_name LIKE CONCAT('%', #{keyword}, '%')
+                OR display_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_at DESC, table_name
+    </select>
+
+    <!-- 批量更新表的激活状态 -->
+    <update id="batchUpdateActiveStatus">
+        UPDATE sys_table_definition
+        SET is_active = #{isActive},
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE table_id IN
+        <foreach collection="tableIds" item="tableId" open="(" separator="," close=")">
+            #{tableId}
+        </foreach>
+    </update>
+
+    <!-- 根据表ID列表查询表定义 -->
+    <select id="selectByTableIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE table_id IN
+        <foreach collection="tableIds" item="tableId" open="(" separator="," close=")">
+            #{tableId}
+        </foreach>
+        ORDER BY table_name
+    </select>
+
+    <!-- 查询指定用户创建的表定义 -->
+    <select id="selectByCreatedBy" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_table_definition
+        WHERE created_by = #{createdBy}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 软删除表定义（设置为非激活状态） -->
+    <update id="softDeleteById">
+        UPDATE sys_table_definition
+        SET is_active = FALSE,
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE table_id = #{tableId}
+    </update>
+
+    <!-- 恢复软删除的表定义（设置为激活状态） -->
+    <update id="restoreById">
+        UPDATE sys_table_definition
+        SET is_active = TRUE,
+            updated_by = #{updatedBy},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE table_id = #{tableId}
+    </update>
+
+</mapper>

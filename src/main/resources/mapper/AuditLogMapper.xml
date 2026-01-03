@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dynamicmeta.mapper.AuditLogMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.dynamicmeta.entity.AuditLog">
+        <id column="log_id" property="logId" />
+        <result column="table_id" property="tableId" />
+        <result column="record_id" property="recordId" />
+        <result column="operation_type" property="operationType" />
+        <result column="old_values" property="oldValues" 
+                typeHandler="com.mybatisflex.core.handler.JacksonTypeHandler" />
+        <result column="new_values" property="newValues" 
+                typeHandler="com.mybatisflex.core.handler.JacksonTypeHandler" />
+        <result column="operated_by" property="operatedBy" />
+        <result column="operated_at" property="operatedAt" />
+        <result column="ip_address" property="ipAddress" />
+        <result column="user_agent" property="userAgent" />
+        <result column="description" property="description" />
+        <result column="extended_info" property="extendedInfo" 
+                typeHandler="com.mybatisflex.core.handler.JacksonTypeHandler" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        log_id, table_id, record_id, operation_type, old_values, new_values,
+        operated_by, operated_at, ip_address, user_agent, description, extended_info
+    </sql>
+
+    <!-- 根据表ID查询审计日志 -->
+    <select id="selectByTableIdOrderByTimeDesc" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 根据表ID和记录ID查询审计日志 -->
+    <select id="selectByTableIdAndRecordIdOrderByTimeDesc" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 根据操作类型查询审计日志 -->
+    <select id="selectByOperationTypeOrderByTimeDesc" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE operation_type = #{operationType}
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 根据操作用户查询审计日志 -->
+    <select id="selectByOperatedByOrderByTimeDesc" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE operated_by = #{operatedBy}
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 根据时间范围查询审计日志 -->
+    <select id="selectByTimeRangeOrderByTimeDesc" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE operated_at BETWEEN #{startTime} AND #{endTime}
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 分页查询审计日志 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        <where>
+            <if test="tableId != null and tableId != ''">
+                AND table_id = #{tableId}
+            </if>
+            <if test="recordId != null and recordId != ''">
+                AND record_id = #{recordId}
+            </if>
+            <if test="operationType != null and operationType != ''">
+                AND operation_type = #{operationType}
+            </if>
+            <if test="operatedBy != null and operatedBy != ''">
+                AND operated_by = #{operatedBy}
+            </if>
+            <if test="startTime != null">
+                AND operated_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND operated_at <= #{endTime}
+            </if>
+        </where>
+        ORDER BY operated_at DESC
+    </select>
+
+    <!-- 统计指定时间范围内的操作数量 -->
+    <select id="countByTimeRange" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_audit_log
+        WHERE operated_at BETWEEN #{startTime} AND #{endTime}
+    </select>
+
+    <!-- 统计指定表的操作数量 -->
+    <select id="countByTableId" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+    </select>
+
+    <!-- 统计指定用户的操作数量 -->
+    <select id="countByOperatedBy" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_audit_log
+        WHERE operated_by = #{operatedBy}
+    </select>
+
+    <!-- 统计各操作类型的数量分布 -->
+    <select id="selectOperationTypeStatistics" resultType="map">
+        SELECT 
+            operation_type AS operationType,
+            COUNT(*) AS count
+        FROM sys_audit_log
+        <where>
+            <if test="tableId != null and tableId != ''">
+                AND table_id = #{tableId}
+            </if>
+            <if test="startTime != null">
+                AND operated_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND operated_at <= #{endTime}
+            </if>
+        </where>
+        GROUP BY operation_type
+        ORDER BY count DESC
+    </select>
+
+    <!-- 统计各用户的操作数量分布 -->
+    <select id="selectUserOperationStatistics" resultType="map">
+        SELECT 
+            operated_by AS operatedBy,
+            COUNT(*) AS count
+        FROM sys_audit_log
+        <where>
+            <if test="tableId != null and tableId != ''">
+                AND table_id = #{tableId}
+            </if>
+            <if test="startTime != null">
+                AND operated_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND operated_at <= #{endTime}
+            </if>
+        </where>
+        GROUP BY operated_by
+        ORDER BY count DESC
+    </select>
+
+    <!-- 查询指定记录的变更历史 -->
+    <select id="selectRecordHistory" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        ORDER BY operated_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 查询指定表的最近操作记录 -->
+    <select id="selectRecentOperations" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        ORDER BY operated_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 查询系统的最近操作记录 -->
+    <select id="selectSystemRecentOperations" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        ORDER BY operated_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 根据表ID列表批量删除审计日志 -->
+    <delete id="deleteByTableIds">
+        DELETE FROM sys_audit_log
+        WHERE table_id IN
+        <foreach collection="tableIds" item="tableId" open="(" separator="," close=")">
+            #{tableId}
+        </foreach>
+    </delete>
+
+    <!-- 删除指定时间之前的审计日志 -->
+    <delete id="deleteBeforeTime">
+        DELETE FROM sys_audit_log
+        WHERE operated_at < #{beforeTime}
+    </delete>
+
+    <!-- 删除指定表的审计日志 -->
+    <delete id="deleteByTableId">
+        DELETE FROM sys_audit_log
+        WHERE table_id = #{tableId}
+    </delete>
+
+    <!-- 查询指定时间范围内的每日操作统计 -->
+    <select id="selectDailyOperationStatistics" resultType="map">
+        SELECT 
+            DATE(operated_at) AS operationDate,
+            COUNT(*) AS count,
+            COUNT(DISTINCT operated_by) AS userCount,
+            COUNT(DISTINCT table_id) AS tableCount
+        FROM sys_audit_log
+        WHERE operated_at BETWEEN #{startTime} AND #{endTime}
+        GROUP BY DATE(operated_at)
+        ORDER BY operationDate DESC
+    </select>
+
+    <!-- 查询指定表的字段变更统计 -->
+    <select id="selectFieldChangeStatistics" resultType="map">
+        SELECT 
+            JSON_UNQUOTE(JSON_KEYS(new_values)) AS fieldName,
+            COUNT(*) AS changeCount
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        AND operation_type IN ('UPDATE', 'INSERT')
+        AND new_values IS NOT NULL
+        <if test="startTime != null">
+            AND operated_at >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND operated_at <= #{endTime}
+        </if>
+        GROUP BY JSON_UNQUOTE(JSON_KEYS(new_values))
+        ORDER BY changeCount DESC
+    </select>
+
+    <!-- 查询可疑操作记录（短时间内大量操作） -->
+    <select id="selectSuspiciousOperations" resultType="map">
+        SELECT 
+            operated_by AS operatedBy,
+            table_id AS tableId,
+            COUNT(*) AS operationCount,
+            MIN(operated_at) AS firstOperation,
+            MAX(operated_at) AS lastOperation
+        FROM sys_audit_log
+        WHERE operated_at >= DATE_SUB(NOW(), INTERVAL #{timeWindowMinutes} MINUTE)
+        GROUP BY operated_by, table_id
+        HAVING COUNT(*) >= #{operationThreshold}
+        ORDER BY operationCount DESC
+    </select>
+
+    <!-- 批量插入审计日志 -->
+    <insert id="batchInsert">
+        INSERT INTO sys_audit_log (
+            log_id, table_id, record_id, operation_type, old_values, new_values,
+            operated_by, operated_at, ip_address, user_agent, description, extended_info
+        ) VALUES
+        <foreach collection="auditLogs" item="log" separator=",">
+            (
+                #{log.logId}, #{log.tableId}, #{log.recordId}, #{log.operationType},
+                #{log.oldValues}, #{log.newValues}, #{log.operatedBy}, #{log.operatedAt},
+                #{log.ipAddress}, #{log.userAgent}, #{log.description}, #{log.extendedInfo}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 查询指定记录的特定操作类型历史 -->
+    <select id="selectRecordOperationHistory" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_audit_log
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        AND operation_type = #{operationType}
+        ORDER BY operated_at DESC
+    </select>
+
+</mapper>

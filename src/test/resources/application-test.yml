@@ -1,0 +1,27 @@
+spring:
+  # 测试数据库配置
+  datasource:
+    url: jdbc:h2:mem:test_dynamic_metadata;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+
+# 测试日志配置
+logging:
+  level:
+    com.dynamicmeta: DEBUG
+    com.mybatisflex: DEBUG
+    org.springframework.test: INFO
+    org.springframework.transaction: DEBUG
+
+# 测试专用配置
+dynamic-metadata:
+  cache:
+    schema-cache-size: 100
+    schema-cache-ttl: 60
+  audit:
+    enabled: true
+    retention-days: 7
+  batch:
+    max-batch-size: 100
+    timeout-seconds: 30

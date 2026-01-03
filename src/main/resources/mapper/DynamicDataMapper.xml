@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dynamicmeta.mapper.DynamicDataMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.dynamicmeta.entity.DynamicData">
+        <id column="data_id" property="dataId" />
+        <result column="table_id" property="tableId" />
+        <result column="record_id" property="recordId" />
+        <result column="field_name" property="fieldName" />
+        <result column="string_value" property="stringValue" />
+        <result column="number_value" property="numberValue" />
+        <result column="date_value" property="dateValue" />
+        <result column="boolean_value" property="booleanValue" />
+        <result column="json_value" property="jsonValue" 
+                typeHandler="com.mybatisflex.core.handler.JacksonTypeHandler" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="version" property="version" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        data_id, table_id, record_id, field_name, string_value, number_value,
+        date_value, boolean_value, json_value, created_by, created_at,
+        updated_by, updated_at, version
+    </sql>
+
+    <!-- 根据表ID和记录ID查询动态数据列表 -->
+    <select id="selectByTableIdAndRecordId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        ORDER BY field_name
+    </select>
+
+    <!-- 根据表ID查询所有动态数据 -->
+    <select id="selectByTableId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        ORDER BY record_id, field_name
+    </select>
+
+    <!-- 根据表ID和字段名查询动态数据列表 -->
+    <select id="selectByTableIdAndFieldName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+        ORDER BY record_id
+    </select>
+
+    <!-- 根据表ID、记录ID和字段名查询单个动态数据 -->
+    <select id="selectByTableIdAndRecordIdAndFieldName" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        AND field_name = #{fieldName}
+    </select>
+
+    <!-- 根据表ID统计记录数量 -->
+    <select id="countRecordsByTableId" resultType="long">
+        SELECT COUNT(DISTINCT record_id)
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+    </select>
+
+    <!-- 根据表ID查询所有不重复的记录ID -->
+    <select id="selectDistinctRecordIdsByTableId" resultType="string">
+        SELECT DISTINCT record_id
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        ORDER BY record_id
+    </select>
+
+    <!-- 根据表ID和记录ID列表查询动态数据 -->
+    <select id="selectByTableIdAndRecordIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id IN
+        <foreach collection="recordIds" item="recordId" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+        ORDER BY record_id, field_name
+    </select>
+
+    <!-- 批量插入动态数据 -->
+    <insert id="batchInsert">
+        INSERT INTO sys_dynamic_data (
+            data_id, table_id, record_id, field_name, string_value, number_value,
+            date_value, boolean_value, json_value, created_by, created_at,
+            updated_by, updated_at, version
+        ) VALUES
+        <foreach collection="dataList" item="data" separator=",">
+            (
+                #{data.dataId}, #{data.tableId}, #{data.recordId}, #{data.fieldName},
+                #{data.stringValue}, #{data.numberValue}, #{data.dateValue},
+                #{data.booleanValue}, #{data.jsonValue}, #{data.createdBy},
+                #{data.createdAt}, #{data.updatedBy}, #{data.updatedAt}, #{data.version}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量更新动态数据 -->
+    <update id="batchUpdate">
+        <foreach collection="dataList" item="data" separator=";">
+            UPDATE sys_dynamic_data
+            SET string_value = #{data.stringValue},
+                number_value = #{data.numberValue},
+                date_value = #{data.dateValue},
+                boolean_value = #{data.booleanValue},
+                json_value = #{data.jsonValue},
+                updated_by = #{data.updatedBy},
+                updated_at = #{data.updatedAt},
+                version = version + 1
+            WHERE data_id = #{data.dataId}
+        </foreach>
+    </update>
+
+    <!-- 根据表ID和记录ID删除动态数据 -->
+    <delete id="deleteByTableIdAndRecordId">
+        DELETE FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+    </delete>
+
+    <!-- 根据表ID和记录ID列表批量删除动态数据 -->
+    <delete id="deleteByTableIdAndRecordIds">
+        DELETE FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id IN
+        <foreach collection="recordIds" item="recordId" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+
+    <!-- 根据表ID删除所有动态数据 -->
+    <delete id="deleteByTableId">
+        DELETE FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+    </delete>
+
+    <!-- 根据表ID列表批量删除动态数据 -->
+    <delete id="deleteByTableIds">
+        DELETE FROM sys_dynamic_data
+        WHERE table_id IN
+        <foreach collection="tableIds" item="tableId" open="(" separator="," close=")">
+            #{tableId}
+        </foreach>
+    </delete>
+
+    <!-- 根据表ID、记录ID和字段名删除动态数据 -->
+    <delete id="deleteByTableIdAndRecordIdAndFieldName">
+        DELETE FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+        AND field_name = #{fieldName}
+    </delete>
+
+    <!-- 分页查询记录（按记录ID分组） -->
+    <select id="selectRecordIdsPageWithConditions" resultType="string">
+        SELECT DISTINCT d.record_id
+        FROM sys_dynamic_data d
+        WHERE d.table_id = #{tableId}
+        <if test="fieldConditions != null and !fieldConditions.isEmpty()">
+            <foreach collection="fieldConditions" index="fieldName" item="value">
+                AND EXISTS (
+                    SELECT 1 FROM sys_dynamic_data d2
+                    WHERE d2.table_id = d.table_id
+                    AND d2.record_id = d.record_id
+                    AND d2.field_name = #{fieldName}
+                    AND (
+                        d2.string_value = #{value}
+                        OR d2.number_value = #{value}
+                        OR d2.boolean_value = #{value}
+                        OR DATE(d2.date_value) = DATE(#{value})
+                    )
+                )
+            </foreach>
+        </if>
+        ORDER BY d.record_id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 根据字段值条件查询记录ID列表 -->
+    <select id="selectRecordIdsByFieldConditions" resultType="string">
+        SELECT DISTINCT d.record_id
+        FROM sys_dynamic_data d
+        WHERE d.table_id = #{tableId}
+        <if test="fieldConditions != null and !fieldConditions.isEmpty()">
+            <foreach collection="fieldConditions" index="fieldName" item="value">
+                AND EXISTS (
+                    SELECT 1 FROM sys_dynamic_data d2
+                    WHERE d2.table_id = d.table_id
+                    AND d2.record_id = d.record_id
+                    AND d2.field_name = #{fieldName}
+                    AND (
+                        d2.string_value = #{value}
+                        OR d2.number_value = #{value}
+                        OR d2.boolean_value = #{value}
+                        OR DATE(d2.date_value) = DATE(#{value})
+                    )
+                )
+            </foreach>
+        </if>
+        ORDER BY d.record_id
+    </select>
+
+    <!-- 根据字段值模糊查询记录ID列表 -->
+    <select id="selectRecordIdsByFieldLike" resultType="string">
+        SELECT DISTINCT record_id
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+        AND string_value LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY record_id
+    </select>
+
+    <!-- 根据字段值范围查询记录ID列表 -->
+    <select id="selectRecordIdsByFieldRange" resultType="string">
+        SELECT DISTINCT record_id
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+        AND (
+            (number_value IS NOT NULL AND number_value BETWEEN #{minValue} AND #{maxValue})
+            OR (date_value IS NOT NULL AND date_value BETWEEN #{minValue} AND #{maxValue})
+        )
+        ORDER BY record_id
+    </select>
+
+    <!-- 统计字段值的分布情况 -->
+    <select id="selectFieldValueDistribution" resultType="map">
+        SELECT 
+            COALESCE(string_value, CAST(number_value AS CHAR), CAST(boolean_value AS CHAR), CAST(date_value AS CHAR)) AS value,
+            COUNT(*) AS count
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND field_name = #{fieldName}
+        GROUP BY COALESCE(string_value, CAST(number_value AS CHAR), CAST(boolean_value AS CHAR), CAST(date_value AS CHAR))
+        ORDER BY count DESC, value
+    </select>
+
+    <!-- 查询指定用户创建的动态数据 -->
+    <select id="selectByCreatedBy" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE created_by = #{createdBy}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据创建时间范围查询动态数据 -->
+    <select id="selectByTableIdAndTimeRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND created_at BETWEEN #{startTime} AND #{endTime}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 检查记录是否存在 -->
+    <select id="existsByTableIdAndRecordId" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        AND record_id = #{recordId}
+    </select>
+
+    <!-- 获取表中的最新记录ID（按创建时间排序） -->
+    <select id="selectLatestRecordIds" resultType="string">
+        SELECT DISTINCT record_id
+        FROM sys_dynamic_data
+        WHERE table_id = #{tableId}
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 插入动态数据 -->
+    <insert id="insert">
+        INSERT INTO sys_dynamic_data (
+            data_id, table_id, record_id, field_name, string_value, number_value,
+            date_value, boolean_value, json_value, created_by, created_at,
+            updated_by, updated_at, version
+        ) VALUES (
+            #{dataId}, #{tableId}, #{recordId}, #{fieldName},
+            #{stringValue}, #{numberValue}, #{dateValue},
+            #{booleanValue}, #{jsonValue}, #{createdBy},
+            #{createdAt}, #{updatedBy}, #{updatedAt}, #{version}
+        )
+    </insert>
+
+    <!-- 根据ID删除动态数据 -->
+    <delete id="deleteById">
+        DELETE FROM sys_dynamic_data
+        WHERE data_id = #{dataId}
+    </delete>
+
+    <!-- 更新动态数据 -->
+    <update id="updateById">
+        UPDATE sys_dynamic_data
+        SET string_value = #{stringValue},
+            number_value = #{numberValue},
+            date_value = #{dateValue},
+            boolean_value = #{booleanValue},
+            json_value = #{jsonValue},
+            updated_by = #{updatedBy},
+            updated_at = #{updatedAt},
+            version = version + 1
+        WHERE data_id = #{dataId}
+    </update>
+
+    <!-- 根据ID查询动态数据 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM sys_dynamic_data
+        WHERE data_id = #{dataId}
+    </select>
+
+    <!-- 统计分页查询记录的总数 -->
+    <select id="countRecordIdsPageWithConditions" resultType="long">
+        SELECT COUNT(DISTINCT d.record_id)
+        FROM sys_dynamic_data d
+        WHERE d.table_id = #{tableId}
+        <if test="fieldConditions != null and !fieldConditions.isEmpty()">
+            <foreach collection="fieldConditions" index="fieldName" item="value">
+                AND EXISTS (
+                    SELECT 1 FROM sys_dynamic_data d2
+                    WHERE d2.table_id = d.table_id
+                    AND d2.record_id = d.record_id
+                    AND d2.field_name = #{fieldName}
+                    AND (
+                        d2.string_value = #{value}
+                        OR d2.number_value = #{value}
+                        OR d2.boolean_value = #{value}
+                        OR DATE(d2.date_value) = DATE(#{value})
+                    )
+                )
+            </foreach>
+        </if>
+    </select>
+
+</mapper>

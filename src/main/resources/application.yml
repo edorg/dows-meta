@@ -1,0 +1,87 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: dynamic-metadata-service
+  
+  # H2 数据库配置
+  datasource:
+    url: jdbc:h2:mem:dynamic_metadata;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    
+  # H2 控制台配置（开发环境）
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+        
+  # Jackson JSON配置
+  jackson:
+    default-property-inclusion: NON_NULL
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+# MyBatis-Flex配置
+mybatis-flex:
+  # 开启驼峰命名转换
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开启二级缓存
+    cache-enabled: true
+    # 延迟加载
+    lazy-loading-enabled: true
+    # 积极延迟加载
+    aggressive-lazy-loading: false
+  # 全局配置
+  global-config:
+    # 逻辑删除配置
+    logic-delete-column: is_deleted
+    logic-delete-value: 1
+    logic-normal-value: 0
+    # 自动填充配置
+    enable-insert-fill: true
+    enable-update-fill: true
+
+# 日志配置
+logging:
+  level:
+    com.dynamicmeta: DEBUG
+    com.mybatisflex: DEBUG
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# 管理端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env
+  endpoint:
+    health:
+      show-details: always
+
+# 动态元数据服务自定义配置
+dynamic-metadata:
+  # 缓存配置
+  cache:
+    schema-cache-size: 1000
+    schema-cache-ttl: 3600
+  # 审计配置
+  audit:
+    enabled: true
+    retention-days: 90
+  # 批量操作配置
+  batch:
+    max-batch-size: 1000
+    timeout-seconds: 300
